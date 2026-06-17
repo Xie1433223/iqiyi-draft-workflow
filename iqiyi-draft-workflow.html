@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爱奇艺数字资产库 · 草稿箱批处理工作流</title>
+<style>
+  :root{
+    --green:#00be06; --green-d:#009405; --ink:#1f2329; --sub:#6b7280;
+    --bg:#f6f8f7; --card:#fff; --line:#e5e9ee; --code-bg:#0f1620; --code-fg:#e6edf3;
+    --warn-bg:#fff7ed; --warn-bd:#fdba74; --warn-tx:#9a3412;
+    --ok-bg:#ecfdf5; --ok-bd:#6ee7b7; --ok-tx:#065f46;
+    --info-bg:#eff6ff; --info-bd:#93c5fd; --info-tx:#1e40af;
+    --pur-bg:#f5f3ff; --pur-bd:#c4b5fd; --pur-tx:#5b21b6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 22px 80px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,var(--green),var(--green-d));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;box-shadow:0 4px 12px rgba(0,190,6,.3)}
+  h1{font-size:22px;margin:0}
+  .sub{color:var(--sub);font-size:13px;margin:2px 0 0}
+  h2{font-size:17px;margin:30px 0 12px;display:flex;align-items:center;gap:8px}
+  h2 .n{background:var(--green);color:#fff;width:22px;height:22px;border-radius:6px;display:inline-flex;
+    align-items:center;justify-content:center;font-size:13px}
+  h3{font-size:14px;margin:0 0 8px;color:#374151}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  label.f{display:block;font-size:12px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  input[type=text],input[type=number],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+    font-size:13.5px;font-family:inherit;background:#fbfdfc;transition:.15s}
+  textarea{resize:vertical;font-family:"SF Mono",Menlo,monospace;font-size:12.5px;line-height:1.5}
+  input:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(0,190,6,.13);background:#fff}
+  .hint{font-size:11px;color:var(--sub);margin-top:4px}
+  .flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin-top:4px}
+  .step{flex:1;min-width:200px;background:#fbfdfc;border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+  .step .t{font-weight:700;font-size:14px;color:var(--green-d)}
+  .step .d{font-size:12.5px;color:var(--sub);margin-top:3px}
+  .step.fix{background:#fff;border-color:var(--green)}
+  .arrow{display:flex;align-items:center;justify-content:center;color:var(--green);font-size:22px;padding:0 6px;font-weight:700}
+  .script{position:relative;margin-top:10px}
+  .script pre{margin:0;background:var(--code-bg);color:var(--code-fg);padding:16px 16px;border-radius:11px;
+    overflow:auto;font-size:12.5px;line-height:1.55;font-family:"SF Mono",Menlo,Consolas,monospace;max-height:460px}
+  .script pre code{white-space:pre}
+  .copy{position:absolute;top:10px;right:10px;background:var(--green);color:#fff;border:none;border-radius:8px;
+    padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;opacity:.92;transition:.15s;font-family:inherit;z-index:2}
+  .copy:hover{opacity:1;transform:translateY(-1px)}
+  .copy.done{background:var(--green-d)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f3f7f4;font-weight:700;color:#374151;font-size:12px}
+  td code{background:#eef3ee;padding:1px 6px;border-radius:5px;font-family:"SF Mono",Menlo,monospace;font-size:12px;color:var(--green-d)}
+  .opt{display:inline-block;background:#f0f4f1;border-radius:5px;padding:1px 7px;margin:2px 3px 2px 0;font-size:11.5px}
+  .opt.hi{background:var(--green);color:#fff;font-weight:600}
+  .callout{border-radius:11px;padding:12px 15px;font-size:13px;margin-bottom:10px;border-left:4px solid}
+  .callout b{display:block;margin-bottom:2px;font-size:13.5px}
+  .warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn-tx)}
+  .ok{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-tx)}
+  .info{background:var(--info-bg);border-color:var(--info-bd);color:var(--info-tx)}
+  .pur{background:var(--pur-bg);border-color:var(--pur-bd);color:var(--pur-tx)}
+  .pill{display:inline-block;font-size:11px;background:#eef3ee;color:#374151;border-radius:20px;padding:2px 10px;margin-left:8px;font-weight:600}
+  .tabs{display:flex;gap:8px;margin-bottom:0}
+  .tab{padding:8px 16px;border-radius:9px 9px 0 0;background:#eef3ee;cursor:pointer;font-size:13px;font-weight:600;color:var(--sub);border:1px solid var(--line);border-bottom:none}
+  .tab.on{background:#fff;color:var(--green-d);border-color:var(--line)}
+  .panes{border:1px solid var(--line);border-radius:0 11px 11px 11px;overflow:hidden;background:#fff}
+  .pane{display:none}
+  .pane.on{display:block}
+  .legend{font-size:12px;color:var(--sub);margin-top:8px}
+  /* 分类模块 */
+  .group{border:1px dashed var(--pur-bd);background:var(--pur-bg);border-radius:11px;padding:12px 14px;margin-bottom:12px}
+  .group .ghead{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+  .group .ghead input{flex:0 0 180px}
+  .group .gtag{font-size:11px;color:var(--pur-tx);font-weight:700}
+  .group textarea{min-height:64px;background:#fff}
+  .btn{background:var(--green);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .btn.ghost{background:#fff;color:var(--green-d);border:1px solid var(--green)}
+  .btn.sm{padding:4px 10px;font-size:11.5px}
+  .btn.danger{background:#fee2e2;color:#b91c1c}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.twocol{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}}
+  .mono{font-family:"SF Mono",Menlo,monospace;font-size:12px;background:#0f1620;color:#7ee787;padding:1px 7px;border-radius:5px}
+  footer{margin-top:40px;color:var(--sub);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">爱</div>
+    <div>
+      <h1>爱奇艺数字资产库 · 草稿箱批处理工作流</h1>
+      <div class="sub">asset.iqiyi.com /draft · 改所属项目 + 编辑页填表发布 · 气氛/天气从文件名提取 · 内容类别分组分类 · Playwright MCP</div>
+    </div>
+  </header>
+
+  <!-- 流程总览 -->
+  <h2><span class="n">1</span>流程总览(Path A)</h2>
+  <div class="card">
+    <div class="flow">
+      <div class="step fix"><div class="t">① 确认分类</div><div class="d">左上角确保在「视频资产」标签</div></div>
+      <div class="arrow">→</div>
+      <div class="step fix"><div class="t">② 搜索项目</div><div class="d">右上角输入项目名 → 回车(按所属项目过滤)</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">③ 改所属项目</div><div class="d">列表页点单元格改目标项目 · 即时落库</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="t">④ 填表+发布</div><div class="d">搜目标项目 → 逐条进编辑页:<b>内容类别按分组</b>、标签、<b>气氛/天气从文件名提取</b> → 发布</div></div>
+    </div>
+    <div class="legend">①② 每次固定;③④ 参数化。审核中行锁定,③④ 自动跳过。</div>
+  </div>
+
+  <!-- 基本参数 -->
+  <h2><span class="n">2</span>基本参数 <span class="pill">改完自动刷新脚本</span></h2>
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label class="f">源项目名(③ 搜索词)</label>
+        <input type="text" id="src" value="深渊无间">
+      </div>
+      <div>
+        <label class="f">目标项目名(③ 目标 / ④ 搜索)</label>
+        <input type="text" id="dst" value="斗局">
+      </div>
+      <div>
+        <label class="f">标签</label>
+        <input type="text" id="tag" value="街道">
+      </div>
+      <div>
+        <label class="f">默认内容类别(未匹配任何分组时)</label>
+        <input type="text" id="defcat" value="道路交通">
+        <div class="hint">分组没命中的素材都填这个</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 内容类别分类模块 -->
+  <h2><span class="n">3</span>内容类别 · 分类模块 <span class="pill">填名称清单 → 按组分类填</span></h2>
+  <div class="card">
+    <div class="callout pur" style="margin-top:0">
+      <b>怎么用</b>每组填一个「内容类别」+ 该组的素材名清单(每行一个,写名称里的<b>关键片段</b>即可,如「8沿江路段」「南铝小区」)。
+      脚本按从上到下顺序匹配素材名,首个命中的组决定其内容类别;都没命中 → 用上面的默认内容类别。
+    </div>
+    <div id="groups"></div>
+    <div class="actions">
+      <button class="btn ghost" id="addGroup">＋ 添加分组</button>
+      <span class="hint" style="align-self:center">例:道路交通组放道路/桥名,城市组放小区/街道名</span>
+    </div>
+  </div>
+
+  <!-- 气氛/天气提取 + Excel 校验 -->
+  <h2><span class="n">4</span>气氛时间 / 天气 · 从文件名自动提取</h2>
+  <div class="card">
+    <div class="callout info" style="margin-top:0">
+      <b>提取逻辑(无需手填)</b>脚本读编辑页第一个资产文件名(规范编码 <span class="mono">场景_序号_…_气氛_天气_制作_版本</span>),
+      取<b>倒数第4段=气氛代码</b>、<b>倒数第3段=天气代码</b>,按下方的代码字典映射成中文填入。例:
+      <span class="mono">YJLDJ7318GC_001_F_AN_N_RS_V01</span> → 尾段 <span class="mono">AN_N_RS_V01</span> → <b>AN=下午、N=正常天气</b>。
+    </div>
+    <div class="twocol">
+      <div>
+        <label class="f">Excel 交叉校验(可选)</label>
+        <textarea id="excel" rows="6" placeholder="每行:序号 白天/夜晚
+支持范围 1-21 白天
+留空 = 不校验">1-21 白天
+22-41 夜晚</textarea>
+        <div class="hint">仅核对:文件名推出的气氛 与 Excel 白天/夜晚 不一致时在结果里标记。不阻塞填写。</div>
+      </div>
+      <div>
+        <div class="callout ok" style="margin:0">
+          <b>默认已填斗局规则</b>1–21=白天、22–41=夜晚(来自 全车系 sheet)。换项目请改成对应的,或清空跳过校验。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 生成的脚本 -->
+  <h2><span class="n">5</span>生成脚本(粘进 Playwright MCP <code style="background:#eef3ee;padding:1px 6px;border-radius:5px;font-size:13px">browser_run_code_unsafe</code> 即跑)</h2>
+  <div class="tabs">
+    <div class="tab on" data-tab="a">③ 批量改所属项目</div>
+    <div class="tab" data-tab="b">④ 分类填表 + 发布</div>
+  </div>
+  <div class="panes">
+    <div class="pane on" id="pane-a">
+      <div class="script"><button class="copy" data-target="codeA">复制</button><pre><code id="codeA"></code></pre></div>
+    </div>
+    <div class="pane" id="pane-b">
+      <div class="script"><button class="copy" data-target="codeB">复制</button><pre><code id="codeB"></code></pre></div>
+    </div>
+  </div>
+
+  <!-- 文件名编码字典 -->
+  <h2><span class="n">6</span>文件名编码字典(提取依据)</h2>
+  <div class="card">
+    <h3>字段3 · 场景气氛时间</h3>
+    <table>
+      <tr><td><code>BSR</code>→日出前</td><td><code>SR</code>→日出</td><td><code>MO</code>→早晨</td><td><code>FN</code>→上午</td><td><code class="opt hi">Nn</code>→中午</td></tr>
+      <tr><td><code class="opt hi">AN</code>→下午</td><td><code>NF</code>→黄昏</td><td><code>ST</code>→日落</td><td><code class="opt hi">NT</code>→夜晚</td><td><code>LN</code>→深夜</td></tr>
+      <tr><td><code>NF-NT</code>→黄昏转夜晚</td><td><code>NT-SR</code>→夜晚转日出</td><td><code>TL</code>→长时间延时拍摄</td><td><code>NF-NT-TL</code>→黄昏转夜晚延时</td><td><code>NT-SR-TL</code>→夜晚转日出延时</td></tr>
+    </table>
+    <h3 style="margin-top:14px">字段4 · 场景天气状态</h3>
+    <table>
+      <tr><td><code class="opt hi">N</code>→正常天气</td><td><code>R</code>→下雨</td><td><code>S</code>→下雪</td><td><code>CS</code>→阴天</td><td><code>W</code>→刮风</td><td><code>F</code>→雾天</td></tr>
+    </table>
+    <div class="legend">⚠ 车拍素材文件名多一段方向码(F/R/B/L/T),但<b>尾段「气氛_天气_制作_版本」位置不变</b>,所以取倒数第4/3段永远对。天气非「正常天气」的项,需先在站点确认该下拉的<b>确切文案</b>是否与字典一致。</div>
+  </div>
+
+  <!-- 编辑页控件速查 -->
+  <h2><span class="n">7</span>编辑页字段控件速查</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th style="width:90px">字段</th><th>控件</th><th>关键操作</th></tr></thead>
+      <tbody>
+        <tr><td><b>内容类别</b></td><td>多选 tag 下拉(无筛选框)</td><td>点 trigger → 点选项。<b>选完 popper 不自动关,必须 Escape</b></td></tr>
+        <tr><td><b>标签</b></td><td>可筛选多选(<code>.el-select__input</code>)</td><td>聚焦 → <code>keyboard.type</code> → <b>Enter</b>。<b>禁用 fill()</b>(断 Vue 绑定)</td></tr>
+        <tr><td><b>气氛时间</b></td><td>单选下拉</td><td>点 trigger → 点选项</td></tr>
+        <tr><td><b>天气</b></td><td>单选下拉</td><td>同上</td></tr>
+        <tr><td>资产名称</td><td>文本框</td><td>只读 = 素材名,用于内容类别分组匹配</td></tr>
+      </tbody>
+    </table>
+    <div class="legend">统一定位法:每个字段控件都在 <code>.line-value</code> 里,其 <code>previousElementSibling</code> 是 label。比 nth-child / 序号稳。</div>
+  </div>
+
+  <!-- 踩坑提醒 -->
+  <h2><span class="n">8</span>踩坑提醒(必读)</h2>
+  <div class="card" style="padding:16px 18px">
+    <div class="callout warn"><b>审核中行锁定</b>所属项目单元格不可点、没有「编辑」按钮、checkbox disabled。③④ 都自动跳过。进度看「编辑按钮数」递减,不是行数(行数含审核中,恒定)。</div>
+    <div class="callout warn"><b>每个字段操作前后都要 Escape</b>内容类别多选 popper 选完不自动关,会挡住下个字段点击 → 超时。</div>
+    <div class="callout warn"><b>标签别用 fill()</b>会断 Vue 绑定、选项点不上。必须 click → type → Enter。</div>
+    <div class="callout info"><b>发布无确认弹窗</b>点「发布」即异步存盘跳回 /draft。成功判据 <code>waitForURL('**/draft')</code>。发布后变审核中,但仍留在草稿列表(无编辑按钮)。</div>
+    <div class="callout info"><b>下拉瞬态</b>popper ref 跨调用失效、可能残留拦截。一律单次原子脚本 + 先 Escape。可见 popper:<code>.el-select-dropdown:visible</code>;所属项目:<code>.ColumnSelect_Popper:visible</code>。</div>
+    <div class="callout ok"><b>脚本可重复跑</b>③④ 都是自消费循环,中途断了重跑接着剩余继续,不重复。④ 每条返回 文件名/推出的气氛天气/命中分组/交叉校验存疑,便于核对。</div>
+  </div>
+
+  <footer>
+    沉淀自「斗局」实战 + LED 资产命名规范(<code>/Users/llm/Downloads/整理规范/docs/SKILL.md</code>)。
+    换项目:改基本参数 + 分类模块名单 + Excel 校验规则即可复用。配套记忆:<code>iqiyi-asset-reproject-workflow.md</code>
+  </footer>
+</div>
+
+<!-- ===== 脚本模板 ===== -->
+<script type="text/template" id="tplA">
+async (page) => {
+  // === 草稿箱·批量改「所属项目」(列表页点单元格即时落库) ===
+  const SRC = "__SRC__";   // 源项目名(顶部搜索词)
+  const DST = "__DST__";   // 目标项目名
+
+  await page.goto('https://asset.iqiyi.com/draft', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(1200);
+  await page.getByPlaceholder('请输入名称').first().fill(SRC);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1600);
+
+  const changed = [], locked = new Set();
+  for (let i = 0; i < 300; i++) {
+    const cells = page.getByText(SRC, { exact: true });
+    const cnt = await cells.count();
+    if (cnt === 0) break;                         // 清零 = 全改完
+    let did = false;
+    for (let j = 0; j < cnt; j++) {
+      const cell = cells.nth(j);
+      const name = await cell.evaluate(el =>
+        el.closest('tr')?.querySelector('td:nth-child(4)')?.innerText?.trim() || '?'
+      ).catch(() => '?');
+      if (locked.has(name)) continue;             // 跳过审核中锁定行
+      await page.keyboard.press('Escape');        // 清残留 popper
+      await page.waitForTimeout(200);
+      await cell.click({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(700);
+      const popper = page.locator('.ColumnSelect_Popper:visible').last();
+      if (!(await popper.count())) { locked.add(name); continue; }   // 打不开 = 锁定
+      const tgt = popper.getByText(DST, { exact: true });
+      await tgt.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForTimeout(200);
+      await tgt.click({ timeout: 6000 }).catch(() => {});
+      await page.waitForTimeout(1100);
+      changed.push(name); did = true; break;
+    }
+    if (!did) break;
+  }
+  return { 已改: changed.length, 锁定未改: [...locked] };
+}
+</script>
+
+<script type="text/template" id="tplB">
+async (page) => {
+  // === 草稿箱·编辑页批量填表+发布(文件名提取气氛/天气 + 内容类别分组) ===
+  const PROJECT    = "__PROJECT__";        // 按此项目搜索
+  const TAG        = "__TAG__";            // 标签
+  const DEFAULT_CAT= "__DEFAULT_CAT__";    // 未命中分组时的内容类别
+  const CAT_GROUPS = __CAT_GROUPS__;       // [{cat,names:[...]},...] 顺序匹配,首个命中即用
+  const EXCEL      = __EXCEL__;            // {序号:'白天'/'夜晚'} 仅交叉校验,{}=不校验
+  // 代码字典(LED 资产命名规范 SKILL.md)
+  const ATMO = {BSR:'日出前',SR:'日出',MO:'早晨',FN:'上午',Nn:'中午',AN:'下午',NF:'黄昏',ST:'日落',NT:'夜晚',LN:'深夜','NF-NT':'黄昏转夜晚','NT-SR':'夜晚转日出',TL:'长时间延时拍摄','NF-NT-TL':'黄昏转夜晚延时拍摄','NT-SR-TL':'夜晚转日出延时拍摄'};
+  const WEATHER = {N:'正常天气',R:'下雨',S:'下雪',CS:'阴天',W:'刮风',F:'雾天'};
+  const DAYISH = ['日出前','日出','早晨','上午','中午','下午'];
+
+  const sleep = ms => page.waitForTimeout(ms);
+  async function tagId(labelKw, subSel, idName) {
+    return await page.evaluate(({ labelKw, subSel, idName }) => {
+      const lvs = Array.from(document.querySelectorAll('.line-value'));
+      const lv = lvs.find(v => (v.previousElementSibling?.textContent || '').includes(labelKw));
+      if (!lv) return false;
+      const el = lv.querySelector(subSel);
+      if (!el) return false;
+      document.querySelectorAll('#' + idName).forEach(e => e.removeAttribute('id'));
+      el.id = idName; return true;
+    }, { labelKw, subSel, idName });
+  }
+  async function readFields() {
+    return await page.evaluate(() => {
+      const lvs = Array.from(document.querySelectorAll('.line-value'));
+      const get = (kw, useTags) => {
+        const lv = lvs.find(v => (v.previousElementSibling?.textContent || '').includes(kw));
+        if (!lv) return null;
+        if (useTags) return Array.from(lv.querySelectorAll('.el-tag')).map(t => (t.innerText || '').trim());
+        const inp = lv.querySelector('input') || lv.querySelector('textarea');
+        return inp ? inp.value : '';
+      };
+      // 从页面文本提取第一个规范编码的资产文件名
+      const re = /\b([A-Z][A-Z0-9]*(?:_[A-Za-z0-9-]+)+)\.(?:mov|mp4|dpx|exr|tiff)\b/;
+      const file = (document.body.innerText.match(re) || [])[1] || '';
+      return { name: get('资产名称', false), cat: get('内容类别', true), tag: get('标签', true), atmo: get('气氛时间', false), weather: get('天气', false), file };
+    });
+  }
+  function parseAtmoWeather(file) {
+    if (!file) return { atmoCode: '', weatherCode: '' };
+    const p = file.split('_');
+    return { atmoCode: p.length >= 4 ? p[p.length - 4] : '', weatherCode: p.length >= 3 ? p[p.length - 3] : '' };
+  }
+  function catFor(name) {
+    for (const g of CAT_GROUPS) for (const n of g.names) { const nn = (n || '').trim(); if (nn && name.includes(nn)) return g.cat; }
+    return DEFAULT_CAT;
+  }
+  async function openAndPick(labelKw, idName, subSel, option) {
+    await page.keyboard.press('Escape'); await sleep(350);
+    await tagId(labelKw, subSel, idName);
+    await page.locator('#' + idName).click({ timeout: 5000 }); await sleep(750);
+    await page.locator('.el-select-dropdown:visible').last().getByText(option, { exact: true }).click({ timeout: 5000 }); await sleep(550);
+    await page.keyboard.press('Escape'); await sleep(300);
+  }
+  async function openFilterTypeEnter(labelKw, idName, subSel, text) {
+    await page.keyboard.press('Escape'); await sleep(350);
+    await tagId(labelKw, subSel, idName);
+    await page.locator('#' + idName).click({ timeout: 5000 }); await sleep(350);
+    await page.keyboard.type(text); await sleep(700);          // 用 type,别用 fill
+    await page.keyboard.press('Enter'); await sleep(650);
+    await page.keyboard.press('Escape'); await sleep(250);
+  }
+
+  const results = [];
+  for (let i = 0; i < 100; i++) {
+    try {
+      await page.goto('https://asset.iqiyi.com/draft', { waitUntil: 'domcontentloaded' }); await sleep(1100);
+      await page.getByPlaceholder('请输入名称').first().fill(PROJECT);
+      await page.keyboard.press('Enter'); await sleep(1600);
+      const eb = page.getByRole('button', { name: '编辑' });
+      if ((await eb.count()) === 0) { results.push({ i, done: 'ALL_DONE' }); break; }   // 审核中行无编辑按钮
+      await eb.first().click({ timeout: 6000 }); await sleep(2000);
+      const f = await readFields();
+      const name = f.name || '';
+      const { atmoCode, weatherCode } = parseAtmoWeather(f.file);
+      const atmoT = ATMO[atmoCode] || '';
+      const weatherT = WEATHER[weatherCode] || '';
+      const catT = catFor(name);
+      // 交叉校验(可选)
+      let xcheck = '';
+      const seq = (name.match(/^\s*(\d+)/) || [])[1];
+      if (seq && EXCEL[+seq] && atmoT) {
+        const isDay = DAYISH.includes(atmoT);
+        if (EXCEL[+seq] === '白天' && !isDay) xcheck = 'Excel=白天 但文件名→' + atmoT;
+        if (EXCEL[+seq] === '夜晚' && isDay) xcheck = 'Excel=夜晚 但文件名→' + atmoT;
+      }
+      if (catT && !(f.cat || []).includes(catT))      await openAndPick('内容类别', '__cat', 'input.el-input__inner', catT);
+      if (!(f.tag || []).includes(TAG))               await openFilterTypeEnter('标签', '__tag', 'input.el-select__input', TAG);
+      if (atmoT && f.atmo !== atmoT)                  await openAndPick('气氛时间', '__atmo', 'input.el-input__inner', atmoT);
+      if (weatherT && f.weather !== weatherT)         await openAndPick('天气', '__weather', 'input.el-input__inner', weatherT);
+      await page.keyboard.press('Escape'); await sleep(300);
+      await page.getByText('发布', { exact: true }).last().click({ timeout: 5000 });
+      let published = false;
+      try { await page.waitForURL('**/draft', { timeout: 8000 }); published = true; }
+      catch {}
+      results.push({ i, name: name.slice(0, 16), file: f.file, 气氛: atmoT || '(无)', 天气: weatherT || '(无)', 类别: catT, xcheck, published });
+      if (!published) { results[results.length - 1].note = '未跳转,检查必填项'; break; }
+    } catch (e) { results.push({ i, error: String(e).slice(0, 120) }); break; }
+  }
+  const xc = results.filter(r => r.xcheck);
+  return { 已发布: results.filter(r => r.published).length, 交叉校验存疑: xc.length, 存疑明细: xc, 全部结果: results };
+}
+</script>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  /* ===== 分类模块 ===== */
+  const SEED = [
+    { cat: '道路交通', names: '8沿江路段\n7马坑路\n6八一路\n盘山路\n郊区路段\n滨江公路\n矿区路段\n莲花山路\n工业路\n徐杨村老路\n塔前镇\n西芹大桥\n成功大桥\n玉屏山大桥' },
+    { cat: '城市', names: '38小区环境的城市路\n31城市街道\n26江南一号\n1南铝小区\n2南铝小区2\n40菜园里\n南汇小区' }
+  ];
+  function groupCard(g, idx) {
+    return `<div class="group" data-i="${idx}">
+      <div class="ghead">
+        <span class="gtag">第 ${idx+1} 组</span>
+        <label class="f" style="margin:0">内容类别</label>
+        <input type="text" data-role="cat" value="${esc(g.cat)}" placeholder="如 道路交通">
+        <button class="btn danger sm" data-role="del">删除本组</button>
+      </div>
+      <label class="f">该组素材名清单(每行一个,写关键片段即可)</label>
+      <textarea data-role="names" rows="5" placeholder="8沿江路段&#10;马坑路&#10;...">${esc(g.names)}</textarea>
+    </div>`;
+  }
+  let groups = SEED.map(g => ({ cat: g.cat, names: g.names }));
+  function renderGroups() {
+    $('groups').innerHTML = groups.map((g, i) => groupCard(g, i)).join('');
+  }
+  $('addGroup').addEventListener('click', () => { groups.push({ cat: '', names: '' }); renderGroups(); regen(); });
+  $('groups').addEventListener('input', regen);
+  $('groups').addEventListener('click', e => {
+    if (e.target.dataset.role === 'del') {
+      const card = e.target.closest('.group');
+      groups.splice(+card.dataset.i, 1);
+      renderGroups(); regen();
+    }
+  });
+  function buildGroups() {
+    const out = [];
+    document.querySelectorAll('#groups .group').forEach(card => {
+      const cat = card.querySelector('[data-role=cat]').value.trim();
+      const names = card.querySelector('[data-role=names]').value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (cat && names.length) out.push({ cat, names });
+    });
+    return out;
+  }
+
+  /* ===== Excel 校验解析 ===== */
+  function buildExcel() {
+    const txt = $('excel').value.trim(); if (!txt) return {};
+    const m = {};
+    txt.split('\n').forEach(line => {
+      line = line.trim(); if (!line) return;
+      const r1 = line.match(/^(\d+)\s*[-~]\s*(\d+)\s+(.+)$/);
+      const r2 = line.match(/^(\d+)\s+(.+)$/);
+      if (r1) { const a = +r1[1], b = +r1[2], tt = r1[3].trim(); for (let i = a; i <= b; i++) m[i] = tt; }
+      else if (r2) { m[+r2[1]] = r2[2].trim(); }
+    });
+    return m;
+  }
+
+  /* ===== 生成脚本 ===== */
+  function regen() {
+    const catGroups = buildGroups();
+    const excel = buildExcel();
+    const dst = $('dst').value;
+    let a = $('tplA').textContent.replace(/__SRC__/g, $('src').value).replace(/__DST__/g, dst);
+    let b = $('tplB').textContent
+      .replace(/__PROJECT__/g, dst)
+      .replace(/__TAG__/g, $('tag').value)
+      .replace(/__DEFAULT_CAT__/g, $('defcat').value)
+      .replace(/__CAT_GROUPS__/g, JSON.stringify(catGroups))
+      .replace(/__EXCEL__/g, JSON.stringify(excel));
+    $('codeA').innerHTML = esc(a);
+    $('codeB').innerHTML = esc(b);
+  }
+  document.querySelectorAll('input,textarea').forEach(i => { if (i.id !== 'groups') i.addEventListener('input', regen); });
+
+  /* tabs + copy */
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+      document.querySelectorAll('.pane').forEach(x => x.classList.remove('on'));
+      t.classList.add('on'); $('pane-' + t.dataset.tab).classList.add('on');
+    });
+  });
+  document.querySelectorAll('.copy').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const code = $(btn.dataset.target).textContent;
+      try { await navigator.clipboard.writeText(code); }
+      catch { const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      const old = btn.textContent; btn.textContent = '已复制 ✓'; btn.classList.add('done');
+      setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1400);
+    });
+  });
+
+  renderGroups();
+  regen();
+</script>
+</body>
+</html>
